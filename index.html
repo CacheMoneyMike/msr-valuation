@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MSR Valuation: Interactive Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- Chosen Palette: Warm Neutrals & Financial Slate -->
+    <!-- Application Structure Plan: 
+         1. Hero/Intro: Defines MSR immediately.
+         2. The Economics (Dashboard): Interactive visualizations of Revenue vs. Cost components.
+         3. Valuation Mechanics (Simulator): "The Rate Effect" slider allowing users to manipulate market conditions and see the impact on Prepayment Speeds (CPR) and Valuation.
+         4. Methodology: Explains OAS/DCF via interactive step cards.
+         5. Market Landscape: Profiles SitusAMC and the ecosystem.
+         Why this structure? It moves from "What is it?" to "How does it work?" (interactive) to "Who does it?" (context).
+    -->
+    <!-- Visualization & Content Choices:
+         1. Cash Flow Composition (Donut Chart): Shows the breakdown of income vs. expense. Goal: Inform.
+         2. Valuation Sensitivity (Line Chart): Shows Value vs. CPR speed. Goal: Change/Compare.
+         3. Dynamic Text Blocks: Updates context based on slider inputs.
+         4. NO SVG/Mermaid: All icons use Unicode or CSS shapes. Charts use Chart.js.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:wght@300;400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f4; /* Stone-100/Warm Neutral */
+            color: #1c1917; /* Stone-900 */
+        }
+
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .active-tab {
+            border-bottom: 2px solid #ea580c; /* Orange-600 */
+            color: #ea580c;
+            font-weight: 600;
+        }
+
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #ea580c;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-stone-800 tracking-tight">MSR<span class="text-orange-600">Valuation</span></span>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <button onclick="scrollToSection('overview')" class="text-stone-500 hover:text-stone-900 transition-colors">Overview</button>
+                    <button onclick="scrollToSection('economics')" class="text-stone-500 hover:text-stone-900 transition-colors">Economics</button>
+                    <button onclick="scrollToSection('simulation')" class="text-stone-500 hover:text-stone-900 transition-colors">Valuation Model</button>
+                    <button onclick="scrollToSection('players')" class="text-stone-500 hover:text-stone-900 transition-colors">Industry Leaders</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow">
+
+        <!-- Hero Section -->
+        <section id="overview" class="bg-stone-50 py-16 border-b border-stone-200">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-stone-900 mb-6">Understanding Mortgage Servicing Rights</h1>
+                <p class="text-xl text-stone-600 leading-relaxed mb-8">
+                    An MSR is an intangible asset representing the right to service a mortgage loan. 
+                    Its value is volatile, complex, and driven by interest rates, prepayment speeds, and servicing costs.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left mt-12">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <div class="text-3xl mb-3 text-orange-600">❶</div>
+                        <h3 class="font-bold text-lg mb-2">The Asset</h3>
+                        <p class="text-sm text-stone-600">The contractual right to collect payments, manage escrow, and handle delinquencies for a fee (usually 25 basis points).</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <div class="text-3xl mb-3 text-orange-600">❷</div>
+                        <h3 class="font-bold text-lg mb-2">The Risk</h3>
+                        <p class="text-sm text-stone-600">If the loan is paid off early (Refinance/Sale), the asset disappears. This is "Prepayment Risk."</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                        <div class="text-3xl mb-3 text-orange-600">❸</div>
+                        <h3 class="font-bold text-lg mb-2">The Valuation</h3>
+                        <p class="text-sm text-stone-600">Requires complex modeling (OAS/DCF) to predict cash flows under stochastic interest rate paths.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Economics & Cash Flow -->
+        <section id="economics" class="py-16 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-stone-900">The Economics of an MSR</h2>
+                    <p class="mt-4 text-lg text-stone-600 max-w-2xl mx-auto">
+                        MSRs are unique because they act as a "Interest Rate Hedge." When rates rise, MSR values typically increase because loans stay on the books longer. Below shows the breakdown of cash flows.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                    <!-- Text Content -->
+                    <div class="space-y-6">
+                        <div class="bg-stone-50 p-6 rounded-lg border-l-4 border-green-500">
+                            <h3 class="font-bold text-lg text-stone-900">Incoming Cash Flow (+)</h3>
+                            <ul class="mt-2 space-y-2 text-stone-600">
+                                <li><strong>Servicing Fee:</strong> Typically 0.25% (25 bps) of the unpaid principal balance.</li>
+                                <li><strong>Float Income:</strong> Interest earned on taxes/insurance held in escrow before payout.</li>
+                                <li><strong>Ancillary Income:</strong> Late fees, modification fees, etc.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-stone-50 p-6 rounded-lg border-l-4 border-red-500">
+                            <h3 class="font-bold text-lg text-stone-900">Outgoing Costs (-)</h3>
+                            <ul class="mt-2 space-y-2 text-stone-600">
+                                <li><strong>Cost to Service:</strong> Technology, staffing, compliance costs.</li>
+                                <li><strong>Unreimbursed Foreclosure Costs:</strong> Losses during default management.</li>
+                                <li><strong>Compensating Interest:</strong> Interest paid to investors during prepayments.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="bg-white p-4 rounded-xl shadow-lg border border-stone-100">
+                        <h4 class="text-center font-semibold text-stone-700 mb-4">Cash Flow Composition</h4>
+                        <div class="chart-container">
+                            <canvas id="cashFlowChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-stone-400 mt-2">Representative split for a performing loan portfolio.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Valuation Simulator -->
+        <section id="simulation" class="py-16 bg-stone-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-10">
+                    <h2 class="text-3xl font-bold text-stone-900">Interactive Valuation Model</h2>
+                    <p class="mt-4 text-stone-600 max-w-3xl">
+                        Adjust the market conditions below to see how <strong>Interest Rates</strong> drive <strong>Prepayment Speeds (CPR)</strong> and ultimately the <strong>Valuation Multiple</strong> of the MSR.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Controls -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                        <h3 class="font-bold text-xl mb-6 text-stone-800">Market Drivers</h3>
+                        
+                        <div class="mb-8">
+                            <label class="block text-sm font-medium text-stone-700 mb-2">Market Interest Rate</label>
+                            <input type="range" id="rateSlider" min="2" max="8" step="0.5" value="4" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer slider-thumb">
+                            <div class="flex justify-between text-xs text-stone-500 mt-2">
+                                <span>Low (2%)</span>
+                                <span id="rateValue" class="font-bold text-orange-600 text-lg">4.0%</span>
+                                <span>High (8%)</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-stone-700 mb-2">Cost to Service (per loan)</label>
+                            <div class="flex gap-2">
+                                <button onclick="setCost('low')" class="flex-1 py-2 px-3 text-sm border border-stone-300 rounded hover:bg-stone-50 focus:ring-2 focus:ring-orange-500 cost-btn active-cost" data-cost="low">Low ($60)</button>
+                                <button onclick="setCost('high')" class="flex-1 py-2 px-3 text-sm border border-stone-300 rounded hover:bg-stone-50 focus:ring-2 focus:ring-orange-500 cost-btn" data-cost="high">High ($120)</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-orange-50 p-4 rounded-lg border border-orange-100">
+                            <h4 class="font-bold text-orange-800 text-sm mb-2">Current Scenario:</h4>
+                            <p id="scenarioText" class="text-sm text-orange-800 leading-snug">
+                                Moderate rates. Homeowners have some incentive to refinance. Prepayment risk is average.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Visualizations -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-stone-200 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg text-stone-800">Valuation Sensitivity Curve</h3>
+                            <div class="flex gap-4 text-sm">
+                                <div class="flex items-center"><span class="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>MSR Multiple (x)</div>
+                                <div class="flex items-center"><span class="w-3 h-3 bg-red-400 rounded-full mr-2"></span>CPR (Prepayment Speed)</div>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-container flex-grow">
+                            <canvas id="sensitivityChart"></canvas>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-4 mt-6 border-t border-stone-100 pt-4 text-center">
+                            <div>
+                                <p class="text-xs text-stone-500 uppercase tracking-wide">Implied CPR</p>
+                                <p id="displayCPR" class="text-xl font-bold text-stone-900">12%</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-stone-500 uppercase tracking-wide">Avg Life (Years)</p>
+                                <p id="displayLife" class="text-xl font-bold text-stone-900">5.2</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-stone-500 uppercase tracking-wide">Valuation (bps)</p>
+                                <p id="displayVal" class="text-xl font-bold text-stone-900">110</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Industry Landscape -->
+        <section id="players" class="py-16 bg-white border-t border-stone-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-12">
+                    <h2 class="text-3xl font-bold text-stone-900">Industry Landscape & Major Players</h2>
+                    <p class="mt-4 text-stone-600">
+                        Valuing MSRs requires sophisticated 3rd-party analytics. The market relies on specialized firms for valuation, brokerage, and system of record services.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- SitusAMC Profile -->
+                    <div class="col-span-1 md:col-span-2 bg-stone-900 text-white rounded-xl p-8 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10">
+                            <span class="text-9xl font-serif">S</span>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2">SitusAMC</h3>
+                        <div class="inline-block bg-orange-600 text-xs px-2 py-1 rounded mb-4">Market Leader</div>
+                        <p class="text-stone-300 mb-6">
+                            SitusAMC is a dominant force in the MSR ecosystem, providing comprehensive valuation, analytics, and brokerage services. They are known for their sophisticated modeling software and large market share in providing third-party marks.
+                        </p>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div class="bg-stone-800 p-3 rounded">
+                                <strong class="block text-white">Valuation Tech</strong>
+                                <span class="text-stone-400">Proprietary systems for OAS & DCF analysis.</span>
+                            </div>
+                            <div class="bg-stone-800 p-3 rounded">
+                                <strong class="block text-white">Services</strong>
+                                <span class="text-stone-400">Daily/Monthly valuations, hedging advisory, transaction support.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Other Players -->
+                    <div class="bg-stone-50 p-6 rounded-xl border border-stone-200">
+                        <h3 class="font-bold text-lg mb-4 text-stone-800">Other Key Firms</h3>
+                        <ul class="space-y-4">
+                            <li class="pb-4 border-b border-stone-200">
+                                <div class="font-bold text-stone-700">MIAC Analytics</div>
+                                <p class="text-xs text-stone-500 mt-1">Known for their "Win-OAS" software and borrower behavioral modeling.</p>
+                            </li>
+                            <li class="pb-4 border-b border-stone-200">
+                                <div class="font-bold text-stone-700">Phoenix Capital</div>
+                                <p class="text-xs text-stone-500 mt-1">Specializes in MSR trading, brokerage, and analytics.</p>
+                            </li>
+                            <li>
+                                <div class="font-bold text-stone-700">Black Knight (ICE)</div>
+                                <p class="text-xs text-stone-500 mt-1">Provides the underlying data and servicing platforms (MSP) that feed valuation models.</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Methodology Accordion -->
+                <div class="mt-16">
+                    <h3 class="text-xl font-bold text-stone-900 mb-6">Valuation Methodologies</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border border-stone-200 rounded-lg p-6 hover:border-orange-300 transition-colors cursor-pointer" onclick="toggleMethod('static')">
+                            <h4 class="font-bold text-lg text-stone-800 flex justify-between">
+                                Static DCF
+                                <span id="icon-static" class="text-stone-400">▼</span>
+                            </h4>
+                            <p class="text-sm text-stone-600 mt-2">Discounted Cash Flow using a single interest rate path.</p>
+                            <div id="desc-static" class="hidden mt-4 text-sm text-stone-500 pt-4 border-t border-stone-100">
+                                <p>Projects cash flows based on current forward rates and applies a static prepayment speed. Simpler, but often fails to capture the "option cost" of borrower refinancing behavior in volatile markets.</p>
+                            </div>
+                        </div>
+
+                        <div class="border border-stone-200 rounded-lg p-6 hover:border-orange-300 transition-colors cursor-pointer" onclick="toggleMethod('oas')">
+                            <h4 class="font-bold text-lg text-stone-800 flex justify-between">
+                                OAS (Option Adjusted Spread)
+                                <span id="icon-oas" class="text-stone-400">▼</span>
+                            </h4>
+                            <p class="text-sm text-stone-600 mt-2">The Gold Standard. Uses Monte Carlo simulation.</p>
+                            <div id="desc-oas" class="hidden mt-4 text-sm text-stone-500 pt-4 border-t border-stone-100">
+                                <p>Simulates hundreds of potential interest rate paths. It calculates the spread needed to discount these probabilistic cash flows to the current market price, explicitly accounting for the borrower's "option" to prepay.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-10 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm">Interactive MSR Education Guide</p>
+            <p class="text-xs mt-2 text-stone-600">Based on general industry standards. Not financial advice.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Navigation ---
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function toggleMethod(id) {
+            const el = document.getElementById('desc-' + id);
+            const icon = document.getElementById('icon-' + id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                icon.textContent = '▲';
+            } else {
+                el.classList.add('hidden');
+                icon.textContent = '▼';
+            }
+        }
+
+        // --- Data & State ---
+        let currentCost = 60; // Base cost to service
+        let currentRate = 4.0; // Base interest rate
+
+        // --- Chart Initialization ---
+        
+        // 1. Cash Flow Donut Chart
+        const ctxFlow = document.getElementById('cashFlowChart').getContext('2d');
+        const cashFlowChart = new Chart(ctxFlow, {
+            type: 'doughnut',
+            data: {
+                labels: ['Servicing Fee (Income)', 'Float Income', 'Ancillary Fees', 'Cost to Service (Expense)', 'Foreclosure Costs'],
+                datasets: [{
+                    data: [65, 15, 5, 10, 5], // Initial abstract proportions
+                    backgroundColor: [
+                        '#166534', // Green-700
+                        '#22c55e', // Green-500
+                        '#86efac', // Green-300
+                        '#991b1b', // Red-800
+                        '#ef4444'  // Red-500
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.raw + '% share';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Sensitivity Line Chart (Dual Axis)
+        const ctxSens = document.getElementById('sensitivityChart').getContext('2d');
+        const sensitivityChart = new Chart(ctxSens, {
+            type: 'line',
+            data: {
+                // X-Axis: Interest Rates ranges
+                labels: ['2.0%', '3.0%', '4.0%', '5.0%', '6.0%', '7.0%', '8.0%'], 
+                datasets: [
+                    {
+                        label: 'MSR Value Multiple (x)',
+                        data: [2.5, 3.2, 4.0, 4.8, 5.2, 5.4, 5.5], // Value goes UP as rates rise (slower prepay)
+                        borderColor: '#3b82f6', // Blue-500
+                        backgroundColor: '#3b82f6',
+                        yAxisID: 'y',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'CPR (Prepayment Speed)',
+                        data: [35, 25, 15, 10, 8, 6, 5], // CPR goes DOWN as rates rise
+                        borderColor: '#f87171', // Red-400
+                        backgroundColor: '#f87171',
+                        yAxisID: 'y1',
+                        borderDash: [5, 5],
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Valuation Multiple (x)' },
+                        min: 0,
+                        max: 7
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'CPR %' },
+                        grid: { drawOnChartArea: false },
+                        min: 0,
+                        max: 50
+                    }
+                }
+            }
+        });
+
+        // --- Interaction Logic ---
+
+        // Helper to map slider value (2-8) to array index (0-6)
+        function getIndexFromRate(rate) {
+            const rates = [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+            return rates.indexOf(parseFloat(rate));
+        }
+
+        // Helper to calculate dummy metrics based on inputs
+        function calculateMetrics(rate, cost) {
+            // Simplified logic for demo purposes
+            // Higher Rate = Lower CPR = Higher Value
+            // Higher Cost = Lower Value
+            
+            // Base CPR based on Rate (Inverse relationship)
+            // Rate: 2 -> CPR 35, Rate 8 -> CPR 5
+            const cprMap = {2: 35, 2.5: 30, 3: 25, 3.5: 20, 4: 15, 4.5: 12, 5: 10, 5.5: 9, 6: 8, 6.5: 7, 7: 6, 7.5: 5.5, 8: 5};
+            const cpr = cprMap[rate] || 15;
+
+            // Base Value (bps)
+            // Rate 2 -> 60bps, Rate 8 -> 140bps
+            // Subtract cost impact
+            let baseVal = 40 + (rate * 15); 
+            if (cost === 'high') baseVal -= 20; // High cost penalty
+
+            // Cap value strictly
+            if (baseVal > 160) baseVal = 160;
+            if (baseVal < 20) baseVal = 20;
+
+            // Life estimate (100 / CPR roughly, capped)
+            let life = 100 / (cpr + 5); 
+            
+            return { cpr, val: Math.round(baseVal), life: life.toFixed(1) };
+        }
+
+        // Update Dashboard Function
+        function updateDashboard() {
+            const rateVal = document.getElementById('rateSlider').value;
+            const costVal = document.querySelector('.active-cost').dataset.cost;
+
+            // 1. Update Text Labels
+            document.getElementById('rateValue').innerText = rateVal + "%";
+            
+            const metrics = calculateMetrics(rateVal, costVal);
+            
+            // Animation for numbers
+            document.getElementById('displayCPR').innerText = metrics.cpr + "%";
+            document.getElementById('displayLife').innerText = metrics.life + " yrs";
+            document.getElementById('displayVal').innerText = metrics.val + " bps";
+
+            // 2. Update Scenario Text
+            const textEl = document.getElementById('scenarioText');
+            if (rateVal <= 3.5) {
+                textEl.innerText = "Refinance Wave Scenario: Rates are low. Homeowners refinance rapidly. CPR spikes, reducing the asset life. MSR Value drops significantly.";
+                textEl.className = "text-sm text-red-800 leading-snug";
+            } else if (rateVal >= 6.5) {
+                textEl.innerText = "Lock-in Scenario: Rates are high. Nobody moves or refinances. CPR plummets, extending asset life. MSR Value is high, but hedging costs may rise.";
+                textEl.className = "text-sm text-green-800 leading-snug";
+            } else {
+                textEl.innerText = "Balanced Scenario: Moderate prepayment activity due to normal housing turnover. Value is stable.";
+                textEl.className = "text-sm text-orange-800 leading-snug";
+            }
+
+            // 3. Update Chart Highlight (Draw a vertical line or just highlight point - simplified here by updating data slightly if we wanted real-time shifting, but for this specific guide, the chart shows the CURVE, the slider indicates where we are ON the curve)
+            // We will dynamically update the Donut chart based on Cost
+            let costShare = costVal === 'high' ? 25 : 10;
+            let incomeShare = 65;
+            // Normalize roughly to 100
+            let remainder = 100 - costShare - incomeShare; 
+            
+            cashFlowChart.data.datasets[0].data = [incomeShare, 15, 5, costShare, 5];
+            cashFlowChart.update();
+        }
+
+        function setCost(level) {
+            document.querySelectorAll('.cost-btn').forEach(b => b.classList.remove('active-cost', 'bg-stone-100', 'ring-2', 'ring-orange-500'));
+            const btn = document.querySelector(`button[data-cost="${level}"]`);
+            btn.classList.add('active-cost', 'bg-stone-100', 'ring-2', 'ring-orange-500');
+            updateDashboard();
+        }
+
+        // Event Listeners
+        document.getElementById('rateSlider').addEventListener('input', updateDashboard);
+
+        // Initial Run
+        updateDashboard();
+
+    </script>
+</body>
+</html>
